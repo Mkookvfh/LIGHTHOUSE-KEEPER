@@ -2,7 +2,8 @@ name: build
 on: [push, pull_request]
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # 26.04 has no libstdc++5, which vcl needs
+    runs-on: ubuntu-24.04
     env:
       PS2DEV: ${{ github.workspace }}/../ps2dev
       PS2SDK: ${{ github.workspace }}/../ps2dev/ps2sdk
