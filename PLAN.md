@@ -37,26 +37,11 @@ Makefile
 .github/workflows/build.yml
 ```
 
-ไลบรารี: PS2SDK + gsKit (วาด), libpad (จอย), audsrv (เสียง)
-เริ่มคำนวณ 3D บน EE ก่อน ย้ายไป VU1 เมื่อวัดแล้วว่าช้า
+เอนจิน: Tyra (3D บน VU1, จอย, เสียง) บน PS2SDK
+ล็อก commit ของ Tyra ไว้ใน tools/setup-tyra.sh
 
 ## GitHub Actions
-```yaml
-name: build
-on: [push, pull_request]
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    container: ps2dev/ps2dev:latest
-    steps:
-      - run: apk add --no-cache make git
-      - uses: actions/checkout@v4
-      - run: make
-      - uses: actions/upload-artifact@v4
-        with:
-          name: lighthouse-keeper-elf
-          path: "*.elf"
-```
+ดู .github/workflows/build.yml (PS2DEV v2.0.0, ได้โฟลเดอร์ bin/ เป็น artifact)
 
 ## Milestones
 | ลำดับ | งาน | ผ่านเมื่อ |
