@@ -36,6 +36,8 @@ void Game::init() {
   buildLighthouse(tower.model);
   buildBeam(beam.model);
 
+  animateSea(sea.model, 0.0F);
+
   sky.prepare(true);
   stars.prepare(false);
   sea.prepare(true);

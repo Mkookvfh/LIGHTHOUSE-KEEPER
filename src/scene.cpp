@@ -1,5 +1,6 @@
 #include <math.h>
 #include "scene.hpp"
+#include "sea_data.hpp"
 
 using Tyra::Color;
 using Tyra::Vec4;
@@ -81,9 +82,23 @@ void buildStars(Model& m) {
 static const int SEA_CELLS = 32;
 static const float SEA_HALF = 120.0F;
 
-static float waveHeight(float x, float z, float t) {
-  return sinf(x * 0.18F + t * 1.4F) * 0.45F +
-         sinf(z * 0.27F - t * 1.1F) * 0.35F;
+// How tall the biggest wave is. The island starts at -1.5.
+static const float WAVE_HEIGHT = 1.2F;
+// Cells of the height map per second
+static const float WAVE_SPEED_X = 1.3F;
+static const float WAVE_SPEED_Z = 0.8F;
+
+/** Height map value at (u, v) in cells, wraps around and blends neighbours. */
+static float sampleSea(float u, float v) {
+  const int iu = static_cast<int>(floorf(u));
+  const int iv = static_cast<int>(floorf(v));
+  const float fu = u - iu, fv = v - iv;
+  const int mask = SEA_DATA_SIZE - 1;
+  const int u0 = iu & mask, u1 = (iu + 1) & mask;
+  const int v0 = iv & mask, v1 = (iv + 1) & mask;
+  const float a = SEA_HEIGHTS[v0][u0] * (1.0F - fu) + SEA_HEIGHTS[v0][u1] * fu;
+  const float b = SEA_HEIGHTS[v1][u0] * (1.0F - fu) + SEA_HEIGHTS[v1][u1] * fu;
+  return a * (1.0F - fv) + b * fv;
 }
 
 void buildSea(Model& m) {
@@ -94,8 +109,8 @@ void buildSea(Model& m) {
       const float z = -SEA_HALF + iz * step;
       const Vec4 a(x, 0.0F, z), b(x + step, 0.0F, z);
       const Vec4 c(x, 0.0F, z + step), d(x + step, 0.0F, z + step);
-      const float k = ((ix + iz) % 2) ? 1.0F : 0.85F;
-      const Color color(12.0F * k, 30.0F * k, 62.0F * k);
+      // Real colors are set by animateSea()
+      const Color color(12.0F, 30.0F, 62.0F);
       m.tri(a, b, c, color);
       m.tri(b, d, c, color);
     }
@@ -103,7 +118,16 @@ void buildSea(Model& m) {
 }
 
 void animateSea(Model& m, float time) {
-  for (auto& v : m.vertices) v.y = waveHeight(v.x, v.z, time);
+  const float cells = SEA_DATA_SIZE / (SEA_HALF * 2.0F);
+  for (size_t i = 0; i < m.vertices.size(); i++) {
+    Vec4& v = m.vertices[i];
+    const float h = sampleSea((v.x + SEA_HALF) * cells + time * WAVE_SPEED_X,
+                              (v.z + SEA_HALF) * cells + time * WAVE_SPEED_Z);
+    v.y = h * WAVE_HEIGHT;
+    // No lights in this scene, so crests are brighter to show the shape
+    const float k = 1.0F + h * 0.6F;
+    m.colors[i] = Color(12.0F * k, 30.0F * k, 62.0F * k);
+  }
 }
 
 void buildIsland(Model& m) {
